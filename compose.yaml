@@ -1,9 +1,9 @@
-name: qwen-asr-local
+name: asr-local
 
 services:
   asr-backend:
     image: ${ASR_BACKEND_IMAGE:-ghcr.io/hsiang-han/qwen3-asr-api@sha256:98ca3d9380d68a56ffcfacf2251ff14212d8ef6b2933ccfff724168ae3da277b}
-    container_name: qwen-asr-backend
+    container_name: asr-backend
     entrypoint: ['/bin/bash', '/opt/local/backend-start.sh']
     gpus: all
     shm_size: ${ASR_SHM_SIZE:-2gb}
@@ -31,11 +31,11 @@ services:
     restart: unless-stopped
 
   asr-splitter:
-    image: ${ASR_SPLITTER_IMAGE:-ghcr.io/your-github-user/qwen-asr-local-splitter:latest}
+    image: ${ASR_SPLITTER_IMAGE:-ghcr.io/triones7/asr-local-splitter:latest}
     build:
       context: .
       dockerfile: docker/Dockerfile.splitter
-    container_name: qwen-asr-splitter
+    container_name: asr-splitter
     environment:
       MODEL_ID: ${ASR_MODEL_ID:-Qwen/Qwen3-ASR-0.6B}
       UPSTREAM_URL: http://asr-backend:80/v1/audio/transcriptions
@@ -60,11 +60,11 @@ services:
     restart: unless-stopped
 
   asr-downloader:
-    image: ${ASR_DOWNLOADER_IMAGE:-ghcr.io/your-github-user/qwen-asr-local-downloader:latest}
+    image: ${ASR_DOWNLOADER_IMAGE:-ghcr.io/triones7/asr-local-downloader:latest}
     build:
       context: .
       dockerfile: docker/Dockerfile.downloader
-    container_name: qwen-asr-downloader
+    container_name: asr-downloader
     environment:
       MODEL_ID: ${ASR_MODEL_ID:-Qwen/Qwen3-ASR-0.6B}
       ASSISTED_ASR_URL: http://asr-splitter:8080/v1/audio/transcriptions
@@ -95,11 +95,11 @@ services:
     restart: unless-stopped
 
   asr-studio:
-    image: ${ASR_STUDIO_IMAGE:-ghcr.io/your-github-user/qwen-asr-local-studio:latest}
+    image: ${ASR_STUDIO_IMAGE:-ghcr.io/triones7/asr-local-studio:latest}
     build:
       context: .
       dockerfile: docker/Dockerfile.studio
-    container_name: qwen-asr-studio
+    container_name: asr-studio
     ports:
       - "${BIND_ADDR:-127.0.0.1}:${STUDIO_PORT:-8081}:80"
     depends_on:

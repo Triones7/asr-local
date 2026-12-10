@@ -1,12 +1,14 @@
-# Qwen ASR Local
+# ASR Local
 
-在 Windows（WSL2 + Docker）或任意 Docker 主机上，用一块消费级显卡跑本地语音识别：
+在 Windows（WSL2 + Docker）或任意 Docker 主机上搭建一套可替换后端的语音识别工作台：
 上传音频、或者直接粘贴视频链接，自动下载音频、切片、识别，得到可编辑的文字稿。
+后端既可以是本地模型容器（Qwen3-ASR、Whisper、faster-whisper 等），也可以是
+云端订阅 API（DashScope、豆包、Gemini、OpenAI 等），由你按机器配置和预算选择。
 
 本项目是 [ASR Studio](https://github.com/yeahhe365/ASR-Studio)（MIT）的本地化衍生版本，
 额外提供：
 
-- Qwen3-ASR-0.6B 的 Docker 部署编排（8GB 显存可用）
+- 可替换的 ASR 后端：默认 Qwen3-ASR-0.6B（8GB 显存可用），也可换成 Whisper 等
 - 长音频自动分段（默认 60 秒一段），避免长音频 OOM
 - 独立的链接下载服务：把视频页地址变成文字稿，支持 yt-dlp 能解析的站点
 - 中文优先的网页界面，支持 TXT / Markdown / JSON / SRT / VTT 导出
@@ -21,6 +23,23 @@
 3. 长音频（数小时）由后台自动切成 60 秒片段顺序识别，失败片段会报告具体位置。
 4. 所有识别在本机 GPU 上完成，音频与文稿不上传到第三方服务器。
 
+## 选择识别模型
+
+默认编排使用 Qwen3-ASR-0.6B，但后端的接口是标准 OpenAI 兼容格式，可以按需替换。
+下表列出常用方案，详细切换步骤见 [docs/MODELS.md](docs/MODELS.md)。
+
+| 方案 | 获取地址 | 显存 / 内存建议 | 适用场景 |
+| --- | --- | --- | --- |
+| Qwen3-ASR-0.6B | `ghcr.io/hsiang-han/qwen3-asr-api` | 8GB 显存 / 16GB 内存 | 中英日韩等多语种，中文效果优先，本项目默认 |
+| Qwen3-ASR-1.7B | 同上，改 `MODEL_ID=Qwen/Qwen3-ASR-1.7B` | 12–16GB 显存 / 16GB 内存 | 更高准确率，8GB 卡不推荐 |
+| Whisper large-v3 / turbo | `docker.io/onerahmet/openai-whisper-asr-webservice` | 8GB 显存（large-v3-turbo 更低） | 多语种通用，生态成熟；接口为 `/asr`，需要适配 |
+| Speaches / faster-whisper | `ghcr.io/speaches-ai/speaches` | 6–8GB 显存或纯 CPU | OpenAI 兼容接口，支持模型按需下载 |
+| 任意 OpenAI 兼容端点 | 你自己的 vLLM / whisper.cpp / LocalAI | 取决于模型 | 已有推理服务，直接在当前界面里填写地址 |
+| 云端订阅 API | 见 [docs/SUBSCRIPTIONS.md](docs/SUBSCRIPTIONS.md) | 无本地显存要求 | 低配机器、临时使用、需要高并发 |
+
+> 以上镜像均由各自上游维护，本项目只提供地址与接入说明，不重新分发。第三方镜像的
+> 许可证、架构支持和更新节奏请以其发布页为准。
+
 ## 环境要求
 
 | 项目 | 要求 |
@@ -28,7 +47,7 @@
 | 操作系统 | Windows 10 21H2+ / Windows 11，或 Linux |
 | 虚拟化 | WSL2（Windows 下 Docker GPU 加速的前提） |
 | Docker | Docker Desktop 4.30+（Compose v2.30+，支持 `gpus: all`） |
-| 显卡 | NVIDIA，支持 CUDA；8GB 显存可运行 0.6B 模型 |
+| 显卡 | NVIDIA，支持 CUDA；8GB 显存可运行 0.6B 模型；其他模型见上方表格 |
 | 驱动 | Windows 侧安装较新的 NVIDIA 驱动（含 WSL2 GPU 支持） |
 | 内存 | 建议 16GB，最低 8GB |
 | 磁盘 | 约 15–25GB（镜像 + 模型缓存 + 临时音频） |
@@ -47,12 +66,13 @@ WSL2 引擎 → `wsl -d docker-desktop nvidia-smi` → 容器内 `--gpus all`。
 ### 1. 准备配置
 
 ```bash
-git clone https://github.com/<your-name>/qwen-asr-local.git
-cd qwen-asr-local
+git clone https://github.com/triones7/asr-local.git
+cd asr-local
 cp .env.example .env
 ```
 
-打开 `.env`，至少确认这三项：
+打开 `.env`，先选择模型（默认 Qwen3-ASR-0.6B；其他方案见上方表格与
+[docs/MODELS.md](docs/MODELS.md)），再确认这几项：
 
 ```dotenv
 ASR_GPU_MEMORY_UTILIZATION=0.40   # 8GB 显卡建议 0.40
@@ -80,7 +100,7 @@ docker compose --env-file .env up -d
 ```
 
 **发布自己的镜像**：打 `v*` 标签推送后，GitHub Actions 会把三个镜像发布到
-`ghcr.io/<你的用户名>/qwen-asr-local-{studio,splitter,downloader}:<版本>`。
+`ghcr.io/<你的用户名>/asr-local-{studio,splitter,downloader}:<版本>`。
 然后把 `.env` 里对应的镜像地址改成你自己的 GHCR 路径即可。
 
 模型服务镜像 `asr-backend` 始终来自上游

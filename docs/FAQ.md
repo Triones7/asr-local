@@ -8,7 +8,8 @@
 
 ### 首次启动很慢 / 卡在下载模型
 
-首次需要从 Hugging Face 下载约 1.2GB 权重。国内网络可以在宿主机配好代理后，用
+首次启动需要按所选模型下载权重（Qwen3-ASR-0.6B 约 1.2GB，Whisper large-v3 约
+3GB）。国内网络可以在宿主机配好代理后，用
 `HF_ENDPOINT=https://hf-mirror.com` 之类的镜像（自行确认可信度），或手动把模型放进
 `.cache/huggingface` 后设置 `HF_HUB_OFFLINE=1`。下载完成后重启会快很多。
 

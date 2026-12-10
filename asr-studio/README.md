@@ -1,7 +1,7 @@
 # ASR Studio (前端)
 
 本目录是 [ASR Studio](https://github.com/yeahhe365/ASR-Studio)（MIT，
-Copyright (c) 2025 从何开始123）的修改版本，作为 Qwen ASR Local 的网页前端：
+Copyright (c) 2025 从何开始123）的修改版本，作为 ASR Local 的网页前端：
 
 - 保留多厂商 ASR 配置界面
 - 增加“链接转写”工作区，对接本仓库的下载服务
