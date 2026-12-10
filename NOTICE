@@ -1,0 +1,47 @@
+qwen-asr-local
+==============
+
+This project is a modified fork of ASR Studio:
+  ASR Studio, Copyright (c) 2025 从何开始123
+  https://github.com/yeahhe365/ASR-Studio
+  Licensed under the MIT License. See LICENSE.
+
+The fork adds a local deployment stack (Docker Compose), a long-audio
+splitting service, a link-to-transcript service based on yt-dlp, and
+deployment documentation. Files derived from ASR Studio keep their original
+MIT copyright notice.
+
+Third-party components referenced or used at runtime
+----------------------------------------------------
+
+1. Qwen3-ASR-0.6B (model weights, downloaded by the user at runtime)
+   License: Apache License 2.0
+   https://huggingface.co/Qwen/Qwen3-ASR-0.6B
+   The model is not bundled with this repository. "Qwen" is a trademark of
+   its owner; this project is not affiliated with or endorsed by Alibaba.
+
+2. qwen3-asr-api container image (used as the ASR model server)
+   License: Apache License 2.0
+   https://github.com/hsiang-han/qwen3-asr-api
+   The image is not bundled or redistributed by this repository; users pull
+   it directly from its upstream registry. See the project page for the
+   license text and NOTICE requirements.
+
+3. yt-dlp
+   License: The Unlicense
+   https://github.com/yt-dlp/yt-dlp
+   Installed at build time from PyPI. Not modified.
+
+4. FFmpeg (installed via the Debian/Ubuntu package in the container images)
+   License: GPL (the distribution build enables GPL components)
+   https://ffmpeg.org/legal.html
+   FFmpeg is invoked as a separate command-line program. Source code for the
+   Debian package is available from https://sources.debian.org/src/ffmpeg/
+
+5. nginx, Node.js, Python, FastAPI, Uvicorn, httpx and other runtime
+   dependencies keep their own licenses. See each project for details.
+
+The software is provided for personal and internal use. Users are responsible
+for ensuring that any content they download, transcribe or redistribute is
+used in compliance with applicable copyright law and the terms of service of
+the source platform.

@@ -1,0 +1,22 @@
+name: 链接解析失效
+description: 某个视频站点无法下载或识别
+labels: [extractor]
+body:
+  - type: input
+    attributes:
+      label: 站点
+      placeholder: 小红书 / B站 / 其他
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: yt-dlp 版本
+      description: docker compose exec asr-downloader yt-dlp --version
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: 错误信息
+      description: 页面提示或服务端日志（链接可打码）
+    validations:
+      required: true

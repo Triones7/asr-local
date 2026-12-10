@@ -1,0 +1,13 @@
+.git
+.github
+node_modules
+dist
+*.log
+.env
+.env.*
+.cache
+data
+docs
+scripts
+README*
+NOTICE

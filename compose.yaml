@@ -1,0 +1,115 @@
+name: qwen-asr-local
+
+services:
+  asr-backend:
+    image: ${ASR_BACKEND_IMAGE:-ghcr.io/hsiang-han/qwen3-asr-api@sha256:98ca3d9380d68a56ffcfacf2251ff14212d8ef6b2933ccfff724168ae3da277b}
+    container_name: qwen-asr-backend
+    entrypoint: ['/bin/bash', '/opt/local/backend-start.sh']
+    gpus: all
+    shm_size: ${ASR_SHM_SIZE:-2gb}
+    environment:
+      MODEL_ID: ${ASR_MODEL_ID:-Qwen/Qwen3-ASR-0.6B}
+      GPU_MEMORY_UTILIZATION: ${ASR_GPU_MEMORY_UTILIZATION:-0.40}
+      MAX_MODEL_LEN: ${ASR_MAX_MODEL_LEN:-4096}
+      HOST: 0.0.0.0
+      PORT: "80"
+      HF_HOME: /root/.cache/huggingface
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+      TRANSFORMERS_OFFLINE: ${TRANSFORMERS_OFFLINE:-0}
+      NO_PROXY: ${NO_PROXY_DOMAINS:-localhost,127.0.0.1,asr-backend,asr-studio,asr-splitter}
+    volumes:
+      - ${MODEL_CACHE_DIR:-./.cache/huggingface}:/root/.cache/huggingface
+      - ./services/backend/backend-start.sh:/opt/local/backend-start.sh:ro
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${API_PORT:-8000}:80"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:80/health', timeout=4).read()"]
+      interval: 15s
+      timeout: 5s
+      start_period: 120s
+      retries: 8
+    restart: unless-stopped
+
+  asr-splitter:
+    image: ${ASR_SPLITTER_IMAGE:-ghcr.io/your-github-user/qwen-asr-local-splitter:latest}
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.splitter
+    container_name: qwen-asr-splitter
+    environment:
+      MODEL_ID: ${ASR_MODEL_ID:-Qwen/Qwen3-ASR-0.6B}
+      UPSTREAM_URL: http://asr-backend:80/v1/audio/transcriptions
+      SPLITTER_CHUNK_SECONDS: ${ASR_CHUNK_SECONDS:-60}
+      SPLITTER_CHUNK_TIMEOUT_SECONDS: ${ASR_CHUNK_TIMEOUT_SECONDS:-1200}
+      SPLITTER_MAX_UPLOAD_BYTES: ${ASR_MAX_UPLOAD_BYTES:-2147483648}
+      NO_PROXY: ${NO_PROXY_DOMAINS:-localhost,127.0.0.1,asr-backend}
+      no_proxy: ${NO_PROXY_DOMAINS:-localhost,127.0.0.1,asr-backend}
+    volumes:
+      - splitter-tmp:/tmp
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${SPLITTER_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=4).read()"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 4
+    depends_on:
+      asr-backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  asr-downloader:
+    image: ${ASR_DOWNLOADER_IMAGE:-ghcr.io/your-github-user/qwen-asr-local-downloader:latest}
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.downloader
+    container_name: qwen-asr-downloader
+    environment:
+      MODEL_ID: ${ASR_MODEL_ID:-Qwen/Qwen3-ASR-0.6B}
+      ASSISTED_ASR_URL: http://asr-splitter:8080/v1/audio/transcriptions
+      DOWNLOADER_OUTPUT_DIR: /data
+      DOWNLOADER_MAX_MEDIA_BYTES: ${DOWNLOADER_MAX_MEDIA_BYTES:-2147483648}
+      DOWNLOADER_RESULT_TTL_SECONDS: ${DOWNLOADER_RESULT_TTL_SECONDS:-604800}
+      DOWNLOADER_RESULT_LIMIT: ${DOWNLOADER_RESULT_LIMIT:-50}
+      DOWNLOADER_MAX_ACTIVE_JOBS: ${DOWNLOADER_MAX_ACTIVE_JOBS:-1}
+      DOWNLOADER_ALLOW_ANY_EXTRACTOR: ${DOWNLOADER_ALLOW_ANY_EXTRACTOR:-1}
+      DOWNLOADER_PROXY: ${DOWNLOADER_PROXY:-}
+      NO_PROXY: ${NO_PROXY_DOMAINS:-localhost,127.0.0.1,asr-splitter}
+      no_proxy: ${NO_PROXY_DOMAINS:-localhost,127.0.0.1,asr-splitter}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ${DOWNLOADER_DATA_DIR:-./data/downloads}:/data
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${DOWNLOADER_PORT:-8090}:8090"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=4).read()"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 4
+    depends_on:
+      asr-splitter:
+        condition: service_healthy
+    restart: unless-stopped
+
+  asr-studio:
+    image: ${ASR_STUDIO_IMAGE:-ghcr.io/your-github-user/qwen-asr-local-studio:latest}
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.studio
+    container_name: qwen-asr-studio
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${STUDIO_PORT:-8081}:80"
+    depends_on:
+      asr-backend:
+        condition: service_healthy
+      asr-splitter:
+        condition: service_healthy
+      asr-downloader:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  splitter-tmp:

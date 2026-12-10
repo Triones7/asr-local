@@ -1,0 +1,25 @@
+name: Bug 报告
+description: 报告安装、识别或页面问题
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: 现象
+      description: 发生了什么，期望是什么
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: 复现步骤
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: 环境
+      description: 操作系统、显卡、驱动、Docker 版本
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: 日志
+      description: docker compose logs 的相关片段（请先删除 Cookie、IP 等隐私信息）

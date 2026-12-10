@@ -1,0 +1,18 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /asr-studio
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /services/downloader
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /services/splitter
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
